@@ -1,0 +1,25 @@
+services:
+  web-search-mcp:
+    build: .
+    image: web-search-mcp:latest
+    container_name: web-search-mcp
+    volumes:
+      - ./app:/app
+    environment:
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
+      - MCP_AUTH_TOKEN=${WEB_SEARCH_MCP_AUTH_TOKEN}
+      - PORT=8000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+    networks:
+      - service
+
+networks:
+  service:
+    name: service
+    external: true
