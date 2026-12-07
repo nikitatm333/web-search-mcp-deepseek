@@ -1,0 +1,81 @@
+services:
+  librechat:
+    image: ghcr.io/librechat-ai/librechat:v0.8.9
+    container_name: librechat
+    restart: unless-stopped
+    depends_on:
+      librechat-mongo:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      PORT: ${WEB_UI_PORT}
+      MONGO_URI: mongodb://librechat-mongo:27017/LibreChat
+      CONFIG_PATH: /app/librechat.yaml
+      CREDS_KEY: ${CREDS_KEY}
+      CREDS_IV: ${CREDS_IV}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      DOMAIN_CLIENT: ${DOMAIN_CLIENT}
+      DOMAIN_SERVER: ${DOMAIN_SERVER}
+      VLLM_API_KEY: ${VLLM_API_KEY}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION}
+      METRICS_SECRET: ${METRICS_SECRET}
+      SEARCH: "false"
+      SCHEDULES_SINGLE_PROCESS: "true"
+    volumes:
+      - ./librechat.yaml:/app/librechat.yaml:ro
+      - librechat-data:/app/data
+      - librechat-uploads:/app/uploads
+    ports:
+      - "127.0.0.1:${WEB_UI_PORT}:${WEB_UI_PORT}"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:${WEB_UI_PORT}/readyz"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks:
+      - service
+
+  librechat-admin:
+    image: ghcr.io/librechat-ai/librechat-admin-panel:1.1.0
+    container_name: librechat-admin
+    restart: unless-stopped
+    depends_on:
+      - librechat
+    environment:
+      PORT: "3000"
+      SESSION_SECRET: ${ADMIN_PANEL_SESSION_SECRET}
+      API_SERVER_URL: http://librechat:3080
+      VITE_API_BASE_URL: ${DOMAIN_CLIENT}
+      SESSION_COOKIE_SECURE: "false"
+    ports:
+      - "127.0.0.1:${ADMIN_PANEL_PORT}:3000"
+    networks:
+      - service
+
+  librechat-mongo:
+    image: docker.io/library/mongo:8.0.20
+    container_name: librechat-mongo
+    restart: unless-stopped
+    command: mongod --noauth
+    volumes:
+      - librechat-mongo-db:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - service
+
+volumes:
+  librechat-data:
+  librechat-uploads:
+  librechat-mongo-db:
+
+networks:
+  service:
+    name: service
+    external: true

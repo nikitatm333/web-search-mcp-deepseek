@@ -1,0 +1,13 @@
+include:
+  - ./web-ui/web-ui.yml
+  - ./vllm-main/vllm-main.yml
+  - ./dozzle/dozzle.yml
+  # ВРЕМЕННО ОТКЛЮЧЕНО: каталог web-search-mcp/ пустой, файла web-search-mcp.yml
+  # нет. Иначе отсутствующий include роняет весь стек. MCP (web-search / rag-search
+  # / gitlab) подключаются к opencode как remote через ai.infratest.local — этот
+  # контейнер здесь не обязателен. Верните строку, когда добавите конфигурацию.
+  # - ./web-search-mcp/web-search-mcp.yml
+networks:
+  default:
+    name: service
+    external: true

@@ -1,0 +1,53 @@
+services:
+  vllm-main:
+    image: vllm/vllm-openai:v0.22.1-cu129
+    container_name: vllm-main
+    ipc: host
+    environment:
+      HF_HOME: /root/.cache/huggingface
+      # веса лежат локально (см. volumes) — в сеть к HF не ходим
+      HF_HUB_OFFLINE: "1"
+      LD_PRELOAD: /usr/lib/x86_64-linux-gnu/nvidia/current/libcuda.so.1
+    volumes:
+      - ${MODEL_CACHE_DIR}:/root/.cache/huggingface
+      - /home/tnv/ai_infratest/models/granite-4.1-3b-abliterated:/models/granite-4.1-3b-abliterated:ro
+    ports:
+      - "127.0.0.1:${VLLM_HOST_PORT}:8000"
+    restart: on-failure:3
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).status == 200 else 1)"]
+      interval: 60s
+      timeout: 10s
+      retries: 5
+      start_period: 1800s
+    networks:
+      - service
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU_ID_GF_RTX_3050}"]
+              capabilities: [gpu]
+    command: >
+      ${MAIN_MODEL}
+      --quantization bitsandbytes
+      --served-model-name ${SERVED_MODEL_NAME}
+      --host 0.0.0.0
+      --port 8000
+      --max-model-len ${MAX_MODEL_LEN}
+      --gpu-memory-utilization ${GPU_MEM_UTIL}
+      --enforce-eager
+      --api-key ${VLLM_API_KEY}
+      --enable-auto-tool-choice
+      --tool-call-parser granite4
+
+networks:
+  service:
+    name: service
+    external: true
