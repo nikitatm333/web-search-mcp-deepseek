@@ -15,3 +15,15 @@ endpoints:
 interface:
   customWelcome: Work
   landingFooter: false
+
+mcpSettings:
+  allowedAddresses:
+    - 'web-search-mcp:8000'
+
+mcpServers:
+  web-search:
+    type: streamable-http
+    url: http://web-search-mcp:8000/mcp
+    timeout: 30000
+    initTimeout: 10000
+    serverInstructions: true

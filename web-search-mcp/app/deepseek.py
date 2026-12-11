@@ -49,11 +49,12 @@ def parse(data: dict) -> list[dict]:
     return out
 
 
-async def search(query: str) -> list[dict]:
+async def search(query: str, count: int = 10, need_content: bool = True) -> list[dict]:
     async with httpx.AsyncClient(timeout=20) as client:
         r = await client.post(
             "https://api.deepseek.com/v1/tools/search",
             headers={"Authorization": f"Bearer {os.environ['DEEPSEEK_API_KEY']}"},
-            json={"query": query, "count": 10, "need_content": True},
+            json={"query": query, "count": count, "need_content": need_content},
         )
+    r.raise_for_status()
     return parse(r.json())
